@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Παιχνίδι Ιστορίας - Κεφάλαιο 34</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;700&family=Noto+Sans+Greek:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Comfortaa', 'Noto Sans Greek', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .btn-option {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .btn-option:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .btn-option:active {
+            transform: scale(0.95);
+        }
+
+        .correct-anim {
+            background-color: rgba(72, 187, 120, 0.6) !important;
+            border-color: #48bb78 !important;
+        }
+
+        .wrong-anim {
+            background-color: rgba(245, 101, 101, 0.6) !important;
+            border-color: #f56565 !important;
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #fff;
+            transition: width 0.5s ease;
+        }
+
+        .feedback-message {
+            min-height: 1.5em;
+            font-weight: bold;
+        }
+
+        /* Custom scrollbar for summary */
+        .summary-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .summary-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .summary-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container" class="glass w-full max-w-2xl p-6 md:p-10 text-white relative transition-all duration-500">
+        
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center">
+            <h1 class="text-3xl md:text-4xl font-bold mb-6">Η αυτοκρατορία του Μ. Αλεξάνδρου χωρίζεται</h1>
+            <p class="text-lg mb-8 opacity-90">Οδηγία: Διαβάστε την πρόταση και επιλέξτε αν είναι Σωστή ή Λάθος.</p>
+            <button onclick="startGame()" class="glass px-10 py-4 text-xl font-bold hover:bg-white hover:text-purple-700 transition-all rounded-full">Έναρξη Παιχνιδιού</button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <span id="question-counter" class="text-sm font-bold uppercase tracking-wider">Ερώτηση 1 / 10</span>
+                <div class="flex items-center gap-2">
+                    <span>Σκορ:</span>
+                    <span id="score" class="font-bold">0</span>
+                </div>
+            </div>
+            
+            <div class="progress-bar mb-8">
+                <div id="progress-fill" class="progress-fill" style="width: 10%"></div>
+            </div>
+
+            <div id="question-container" class="mb-10 min-h-[100px] flex items-center justify-center text-center">
+                <h2 id="question-text" class="text-xl md:text-2xl leading-relaxed"></h2>
+            </div>
+
+            <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Options injected here -->
+            </div>
+
+            <div id="feedback" class="feedback-message text-center mt-6 text-lg"></div>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-screen" class="hidden text-center">
+            <h2 class="text-4xl font-bold mb-2">Συγχαρητήρια!</h2>
+            <p class="text-lg mb-4 opacity-90">Ολοκλήρωσες το παιχνίδι!</p>
+            
+            <div class="text-5xl font-bold mb-6" id="final-score">0/10</div>
+
+            <!-- Summary Table -->
+            <div class="glass bg-white/10 rounded-xl p-4 mb-8 max-h-60 overflow-y-auto summary-scroll text-left">
+                <h3 class="text-center font-bold mb-4 border-b border-white/20 pb-2">Σύνοψη Απαντήσεων</h3>
+                <div id="summary-list" class="space-y-3">
+                    <!-- Summary items injected here -->
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="location.reload()" class="glass px-8 py-3 text-lg font-bold hover:bg-white hover:text-purple-700 transition-all rounded-full">Παίξε Ξανά</button>
+                <button onclick="closeGame()" class="glass bg-red-500/20 px-8 py-3 text-lg font-bold hover:bg-red-500 hover:text-white transition-all rounded-full border-red-500/50">Κλείσιμο</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const quizData = [
+            { question: "Ο Μ. Αλέξανδρος άφησε διάδοχο πριν πεθάνει.", answer: "Λάθος" },
+            { question: "Η Ρωξάνη γέννησε ένα αγόρι που πήρε το όνομα του πατέρα του.", answer: "Σωστό" },
+            { question: "Οι στρατηγοί του Μ. Αλεξάνδρου συμφώνησαν αμέσως για τη διοίκηση.", answer: "Λάθος" },
+            { question: "Το κράτος χωρίστηκε αρχικά στην Αίγυπτο, τη Συρία και τη Μακεδονία.", answer: "Σωστό" },
+            { question: "Το κράτος της Αιγύπτου ιδρύθηκε από τον Πτολεμαίο.", answer: "Σωστό" },
+            { question: "Πρωτεύουσα του κράτους της Αιγύπτου ήταν η Αντιόχεια.", answer: "Λάθος" },
+            { question: "Το κράτος της Συρίας ήταν το μεγαλύτερο από όλα.", answer: "Σωστό" },
+            { question: "Στο κράτος της Συρίας ζούσε μόνο ένας λαός με ίδιες συνήθειες.", answer: "Λάθος" },
+            { question: "Το κράτος της Περγάμου ιδρύθηκε στα παράλια της Μ. Ασίας.", answer: "Σωστό" },
+            { question: "Το κράτος της Μακεδονίας είχε πολύ μεγάλο πληθυσμό γιατί πολλοί μετανάστευσαν εκεί.", answer: "Λάθος" }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let canAnswer = true;
+        let userTries = []; // Tracks if user got it right on first try or not
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            currentQuestion = 0;
+            score = 0;
+            userTries = [];
+            document.getElementById('score').innerText = "0";
+            loadQuestion();
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            const data = quizData[currentQuestion];
+            document.getElementById('question-text').innerText = data.question;
+            document.getElementById('question-counter').innerText = `Ερώτηση ${currentQuestion + 1} / ${quizData.length}`;
+            document.getElementById('progress-fill').style.width = `${((currentQuestion + 1) / quizData.length) * 100}%`;
+            document.getElementById('feedback').innerText = "";
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const options = shuffleArray(["Σωστό", "Λάθος"]);
+            
+            options.forEach(opt => {
+                const btn = document.createElement('div');
+                btn.className = 'btn-option glass p-5 text-center text-xl font-bold rounded-xl';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        let firstAttemptAtCurrent = true;
+
+        function checkAnswer(selected, element) {
+            if (!canAnswer) return;
+
+            const correctAnswer = quizData[currentQuestion].answer;
+
+            if (selected === correctAnswer) {
+                canAnswer = false;
+                if (firstAttemptAtCurrent) {
+                    score++;
+                    userTries.push({ q: quizData[currentQuestion].question, status: 'correct', ans: correctAnswer });
+                } else {
+                    userTries.push({ q: quizData[currentQuestion].question, status: 'corrected', ans: correctAnswer });
+                }
+                
+                document.getElementById('score').innerText = score;
+                element.classList.add('correct-anim');
+                document.getElementById('feedback').innerHTML = "✨ Σωστά! Μπράβο!";
+                
+                setTimeout(() => {
+                    currentQuestion++;
+                    firstAttemptAtCurrent = true;
+                    if (currentQuestion < quizData.length) {
+                        loadQuestion();
+                    } else {
+                        showEndScreen();
+                    }
+                }, 1500);
+            } else {
+                firstAttemptAtCurrent = false;
+                element.classList.add('wrong-anim');
+                document.getElementById('feedback').innerHTML = "❌ Λάθος! Προσπάθησε ξανά.";
+                
+                setTimeout(() => {
+                    element.classList.remove('wrong-anim');
+                }, 400);
+            }
+        }
+
+        function showEndScreen() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `${score} / ${quizData.length}`;
+            
+            const summaryList = document.getElementById('summary-list');
+            summaryList.innerHTML = '';
+            
+            userTries.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'text-sm p-2 rounded bg-white/5 border-l-4 ' + 
+                                (item.status === 'correct' ? 'border-green-400' : 'border-yellow-400');
+                
+                div.innerHTML = `
+                    <div class="font-bold">Ερ. ${index + 1}: ${item.q}</div>
+                    <div class="flex justify-between mt-1 opacity-80">
+                        <span>Απάντηση: ${item.ans}</span>
+                        <span>${item.status === 'correct' ? '✅ Με την 1η' : '⚠️ Με διόρθωση'}</span>
+                    </div>
+                `;
+                summaryList.appendChild(div);
+            });
+        }
+
+        function closeGame() {
+            document.getElementById('end-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            // Reset logic
+            currentQuestion = 0;
+            score = 0;
+        }
+    </script>
+</body>
+</html>
